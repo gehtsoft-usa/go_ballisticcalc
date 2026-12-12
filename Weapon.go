@@ -9,6 +9,9 @@ type ZeroInfo struct {
 	zeroDistance   unit.Distance
 	hasAtmosphere  bool
 	zeroAtmosphere Atmosphere
+
+	verticalOffset   unit.Distance
+	horizontalOffset unit.Distance
 }
 
 // HasAmmunition return flag indicating whether other ammo is used to zero
@@ -34,6 +37,26 @@ func (v ZeroInfo) Atmosphere() Atmosphere {
 // ZeroDistance returns the distance at which the weapon was zeroed
 func (v ZeroInfo) ZeroDistance() unit.Distance {
 	return v.zeroDistance
+}
+
+// VerticalOffset returns the vertical offset of the zero impact point from the aim point.
+// Positive values are up, negative values are down.
+func (v ZeroInfo) VerticalOffset() unit.Distance {
+	return v.verticalOffset
+}
+
+// HorizontalOffset returns the horizontal offset of the zero impact point from the aim point.
+// The sign matches the trajectory windage: positive is left, negative is right.
+func (v ZeroInfo) HorizontalOffset() unit.Distance {
+	return v.horizontalOffset
+}
+
+// WithOffsets returns a copy of the zero information with the offsets of the zero impact point from the
+// aim point set (vertical: positive up; horizontal: positive left).
+func (v ZeroInfo) WithOffsets(vertical unit.Distance, horizontal unit.Distance) ZeroInfo {
+	v.verticalOffset = vertical
+	v.horizontalOffset = horizontal
+	return v
 }
 
 // CreateZeroInfo creates zero information using distance only

@@ -46,8 +46,10 @@ func assertEqual(t *testing.T, a, b, accuracy float64, name string) {
 }
 
 func validateOneImperial(t *testing.T, data externalballistics.TrajectoryData,
-	distance, velocity, mach, energy, path, hold, windage, windAdjustment, time, ogv float64,
-	adjustmentUnit byte) {
+	distance, velocity, mach, energy, path, hold, time, ogv float64) {
+	// the validated shots have no wind and no spin drift, so the windage is expected to be zero
+	const windage, windAdjustment = 0.0, 0.0
+	const adjustmentUnit = unit.AngularMOA
 	assertEqual(t, distance, data.TravelledDistance().In(unit.DistanceYard), 0.5, "Distance")
 	assertEqual(t, velocity, data.Velocity().In(unit.VelocityFPS), 5, "Velocity")
 	assertEqual(t, mach, data.MachVelocity(), 0.005, "Mach")
@@ -95,7 +97,7 @@ func TestAmmunictionReturnBC(t *testing.T) {
 
 func TestAmmunictionReturnFF(t *testing.T) {
 	bc, _ := externalballistics.CreateBallisticCoefficientForCustomDragFunction(1.184, externalballistics.FF,
-		func(mach float64) float64 {
+		func(float64) float64 {
 			return 0
 		})
 	var projectile = externalballistics.CreateProjectileWithDimensions(bc, unit.MustCreateDistance(0.204, unit.DistanceInch), unit.MustCreateDistance(1, unit.DistanceInch), unit.MustCreateWeight(40, unit.WeightGrain))
@@ -164,12 +166,12 @@ func TestPathRA4(t *testing.T) {
 	assertEqual(t, float64(len(data)), 11, 0.1, "Length")
 
 	// OGV = V^3 * W^2 * 1.5e-12 (V in fps, W in grains, result in pounds)
-	validateOneImperial(t, data[0], 0, 2000.0, 1.791, 355.2, -2.5, 0, 0, 0, 0, 19.2, unit.AngularMOA)
-	validateOneImperial(t, data[1], 50, 1726.5, 1.546, 264.7, 0.2, 0.4, 0, 0, 0.081, 12.3, unit.AngularMOA)
-	validateOneImperial(t, data[2], 100, 1485.5, 1.331, 196.0, 0, 0, 0, 0, 0.175, 7.8, unit.AngularMOA)
-	validateOneImperial(t, data[3], 150, 1270.0, 1.138, 143.2, -4.2, -2.7, 0, 0, 0.284, 4.9, unit.AngularMOA)
-	validateOneImperial(t, data[4], 200, 1108.4, 0.993, 109.1, -13.8, -6.6, 0, 0, 0.411, 3.2, unit.AngularMOA)
-	validateOneImperial(t, data[10], 500, 740.5, 0.663, 48.7, -265.6, -50.7, 0, 0, 1.423, 0.9, unit.AngularMOA)
+	validateOneImperial(t, data[0], 0, 2000.0, 1.791, 355.2, -2.5, 0, 0, 19.2)
+	validateOneImperial(t, data[1], 50, 1726.5, 1.546, 264.7, 0.2, 0.4, 0.081, 12.3)
+	validateOneImperial(t, data[2], 100, 1485.5, 1.331, 196.0, 0, 0, 0.175, 7.8)
+	validateOneImperial(t, data[3], 150, 1270.0, 1.138, 143.2, -4.2, -2.7, 0.284, 4.9)
+	validateOneImperial(t, data[4], 200, 1108.4, 0.993, 109.1, -13.8, -6.6, 0.411, 3.2)
+	validateOneImperial(t, data[10], 500, 740.5, 0.663, 48.7, -265.6, -50.7, 1.423, 0.9)
 }
 
 func TestAngledShotG1Debug(t *testing.T) {
@@ -243,10 +245,10 @@ func TestAngledShotG1(t *testing.T) {
 
 	assertEqual(t, float64(len(data)), 21, 0.1, "Length")
 
-	// Validate selected points from g1_nowind_up.txt test data
+	// Validate selected points from testdata/trajectory/g1_nowind_up.txt (the .NET reference)
 	// OGV = V^3 * W^2 * 1.5e-12 (V in fps, W in grains, result in pounds)
-	validateOneImperial(t, data[0], 0, 2600, 2.329, 975.5, -2.5, 0, 0, 0, 0, 111, unit.AngularMOA)
-	validateOneImperial(t, data[2], 100, 2360.1, 2.114, 803.8, 0, 0, 0, 0, 0.121, 83, unit.AngularMOA)
-	validateOneImperial(t, data[10], 500, 1537.4, 1.378, 341.1, -67.4, -12.9, 0, 0, 0.753, 23, unit.AngularMOA)
-	validateOneImperial(t, data[20], 1000, 982.8, 0.882, 139.4, -527.4, -50.4, 0, 0, 2.019, 6, unit.AngularMOA)
+	validateOneImperial(t, data[0], 0, 2600, 2.329, 975.5, -2.5, 0, 0, 111)
+	validateOneImperial(t, data[2], 100, 2359.9, 2.114, 803.7, 0, 0, 0.121, 83)
+	validateOneImperial(t, data[10], 500, 1538.0, 1.378, 341.4, -67.3, -12.9, 0.753, 23)
+	validateOneImperial(t, data[20], 1000, 983.4, 0.881, 139.6, -525.3, -50.2, 2.017, 6)
 }

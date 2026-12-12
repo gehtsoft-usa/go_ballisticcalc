@@ -75,6 +75,8 @@ func dragTableFromSuffix(t *testing.T, suffix string) byte {
 		return externalballistics.DragTableGS
 	case "RA4":
 		return externalballistics.DragTableRA4
+	case "GI":
+		return externalballistics.DragTableGI
 	default:
 		t.Fatalf("unknown drag table suffix %q", suffix)
 		return 0

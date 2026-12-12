@@ -11,6 +11,11 @@ type Timespan struct {
 	time float64
 }
 
+// CreateTimespan creates a time span of the number of seconds specified
+func CreateTimespan(seconds float64) Timespan {
+	return Timespan{time: seconds}
+}
+
 // TotalSeconds returns the total number of seconds
 func (v Timespan) TotalSeconds() float64 {
 	return v.time
@@ -42,6 +47,8 @@ type TrajectoryData struct {
 	lineOfDepartureElevation unit.Distance
 	energy                   unit.Energy
 	optimalGameWeight        unit.Weight
+	gyroscopicStability      float64
+	hasGyroscopicStability   bool
 }
 
 // Time return the amount of time spent since the shot moment
@@ -119,4 +126,18 @@ func (v TrajectoryData) LineOfSightElevation() unit.Distance {
 // LineOfDepartureElevation returns the difference between the line of departure and the altitude of the muzzle
 func (v TrajectoryData) LineOfDepartureElevation() unit.Distance {
 	return v.lineOfDepartureElevation
+}
+
+// GyroscopicStability returns the gyroscopic (Miller) stability factor at this point.
+//
+// It grows downrange as the velocity falls, because spin decays more slowly than speed. The value is
+// meaningful only when HasGyroscopicStability returns true, i.e. when the rifling twist and the bullet
+// dimensions were supplied.
+func (v TrajectoryData) GyroscopicStability() float64 {
+	return v.gyroscopicStability
+}
+
+// HasGyroscopicStability returns the flag indicating whether the gyroscopic stability factor is calculated
+func (v TrajectoryData) HasGyroscopicStability() bool {
+	return v.hasGyroscopicStability
 }

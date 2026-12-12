@@ -7,11 +7,7 @@ import (
 	"github.com/gehtsoft-usa/go_ballisticcalc/bmath/unit"
 )
 
-const cIcaoStandardTemperatureR float64 = 518.67
-const cIcaoFreezingPointTemperatureR float64 = 459.67
-const cTemperatureGradient float64 = -3.56616e-03
 const cIcaoStandardHumidity float64 = 0.0
-const cPressureExponent float64 = -5.255876
 const cStandardTemperature float64 = 59.0
 const cStandardPressure float64 = 29.92
 
@@ -79,22 +75,18 @@ func CreateAtmosphere(altitude unit.Distance, pressure unit.Pressure, temperatur
 }
 
 // CreateICAOAtmosphere creates default ICAO atmosphere for the specified altitude
+//
+// The standard atmosphere starts at the sea level from 59°F and 29.92 inHg and follows the same SI
+// barometric model (temperature lapse and pressure) the trajectory calculation uses at altitude.
 func CreateICAOAtmosphere(altitude unit.Distance) Atmosphere {
-	temperature := unit.MustCreateTemperature(
-		cIcaoStandardTemperatureR+
-			altitude.In(unit.DistanceFoot)*cTemperatureGradient-cIcaoFreezingPointTemperatureR,
-		unit.TemperatureFahrenheit)
-
-	pressure := unit.MustCreatePressure(
-		cStandardPressure*
-			math.Pow(cIcaoStandardTemperatureR/(temperature.In(unit.TemperatureFahrenheit)+
-				cIcaoFreezingPointTemperatureR),
-				cPressureExponent), unit.PressureInHg)
+	baseKelvin := unit.MustCreateTemperature(cStandardTemperature, unit.TemperatureFahrenheit).In(unit.TemperatureKelvin)
+	basePascal := unit.MustCreatePressure(cStandardPressure, unit.PressureInHg).In(unit.PressureHP) * 100
+	altitudeMeter := altitude.In(unit.DistanceMeter)
 
 	a := Atmosphere{
 		altitude:    altitude,
-		temperature: temperature,
-		pressure:    pressure,
+		temperature: unit.MustCreateTemperature(temperatureAtAltitudeKelvin(baseKelvin, 0, altitudeMeter), unit.TemperatureKelvin),
+		pressure:    unit.MustCreatePressure(pressureAtAltitudePascal(basePascal, baseKelvin, 0, altitudeMeter)/100, unit.PressureHP),
 		humidity:    cIcaoStandardHumidity,
 	}
 
@@ -134,9 +126,39 @@ func (a Atmosphere) String() string {
 		a.altitude, a.pressure, a.temperature, a.humidity*100)
 }
 
-func (a Atmosphere) getDensityFactor() float64 {
-	return a.density / cStandardDensityKgM3
+// Density returns the air density at the ground level, in kilograms per cubic meter
+func (a Atmosphere) Density() float64 {
+	return a.density
 }
+
+// DensityAltitude returns the altitude in the standard atmosphere which has the same air density as
+// this atmosphere.
+//
+// The density altitude summarizes into one number everything the air does to the drag, so two sets of
+// conditions with the same density altitude produce the same trajectory. Air that is hot, high or
+// humid raises it above the true altitude; dense air lowers it, and at the sea level in conditions
+// denser than standard it is negative. It accounts for the humidity as well as for the pressure and
+// the temperature.
+func (a Atmosphere) DensityAltitude() unit.Distance {
+	// in the standard atmosphere the density follows the same barometric law as the pressure, one
+	// power of the temperature lower (the density is the pressure over the temperature):
+	//   density(h) = density(0) * (1 + LAPSE * h / T0) ^ exponent
+	// so inverting it for h turns a density ratio into an altitude
+	exponent := -cGravitySI*cAirMolarMass/(cUniversalGasConstant*cTemperatureLapse) - 1
+	ratio := a.density / standardSeaLevelDensity
+	meters := cStandardSeaLevelKelvin / cTemperatureLapse * (math.Pow(ratio, 1/exponent) - 1)
+	return unit.MustCreateDistance(meters, unit.DistanceMeter)
+}
+
+// cStandardSeaLevelKelvin is the sea level temperature of the standard atmosphere (15 °C)
+const cStandardSeaLevelKelvin float64 = 288.15
+
+// standardSeaLevelDensity is the density of the standard sea level air computed by this model.
+// Deliberately NOT cStandardDensityKgM3: that is the drag normalization constant and it differs from
+// the model's own sea level density by a hair; deriving the base from the same constants the forward
+// model uses is what makes the inverse exact.
+var standardSeaLevelDensity = calculateDensitySI(cStandardSeaLevelKelvin,
+	unit.MustCreatePressure(cStandardPressure, unit.PressureInHg).In(unit.PressureHP)*100, 0)
 
 // Mach returns the speed of sound at the atmosphere with such parameters
 func (a Atmosphere) Mach() unit.Velocity {
@@ -186,11 +208,9 @@ func (a *Atmosphere) calculate() {
 }
 
 func (a *Atmosphere) getDensityFactorAndMachForAltitude(altitude float64) (float64, float64) {
+	// No shortcut near the base altitude: like the .NET engine, the atmosphere is always recalculated
+	// at the altitude (the caller already caches it per meter of altitude change).
 	orgAltitude := a.altitude.In(unit.DistanceFoot)
-
-	if math.Abs(orgAltitude-altitude) < 30 {
-		return a.density / cStandardDensityKgM3, a.mach1
-	}
 
 	baseKelvin := a.temperature.In(unit.TemperatureKelvin)
 	basePressPascal := a.pressure.In(unit.PressureHP) * 100

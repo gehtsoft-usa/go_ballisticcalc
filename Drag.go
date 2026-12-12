@@ -2,7 +2,6 @@ package externalballistics
 
 import (
 	"fmt"
-	"math"
 )
 
 // DragTableG1 is identifier for G1 ballistic table
@@ -31,6 +30,9 @@ const DragTableGC byte = 8
 
 // DragTableRA4 is identifier for RA4 ballistic table
 const DragTableRA4 byte = 9
+
+// DragTableGI is identifier for GI (Ingalls) ballistic table
+const DragTableGI byte = 10
 
 type dragFunction func(float64) float64
 
@@ -97,6 +99,10 @@ func dragFunctionFactory(dragTable byte) dragFunction {
 		return func(mach float64) float64 {
 			return CalculateByCurve(ra4Table, ra4Curve, mach)
 		}
+	case DragTableGI:
+		return func(mach float64) float64 {
+			return CalculateByCurve(gITable, gICurve, mach)
+		}
 	default:
 		panic(fmt.Errorf("unknown drag table type"))
 	}
@@ -122,6 +128,8 @@ func standardDragTable(dragTable byte) ([]DataPoint, error) {
 		return gSTable, nil
 	case DragTableRA4:
 		return ra4Table, nil
+	case DragTableGI:
+		return gITable, nil
 	default:
 		return nil, fmt.Errorf("standardDragTable: unknown or unsupported drag table %d", dragTable)
 	}
@@ -150,7 +158,7 @@ func CreateBallisticCoefficient(value float64, dragTable byte) (BallisticCoeffic
 	if dragTable == DragTableGC {
 		return BallisticCoefficient{}, fmt.Errorf("BallisticCoefficient: the GC custom drag table requires data points; use BuildDrgDragTable/CreateDrgDragTable or CreateBallisticCoefficientForCustomDragFunction")
 	}
-	if dragTable < DragTableG1 || dragTable > DragTableRA4 {
+	if dragTable < DragTableG1 || dragTable > DragTableGI {
 		return BallisticCoefficient{}, fmt.Errorf("BallisticCoefficient: Unknown drag table %d", dragTable)
 	}
 	if value <= 0 {
@@ -714,6 +722,7 @@ var g8Table = []DataPoint{
 
 var g8Curve = CalculateCurve(g8Table)
 
+//nolint:dupl // tabulated data: GS and GI have the same number of points
 var gSTable = []DataPoint{
 	{A: 0.00, B: 0.4662},
 	{A: 0.05, B: 0.4689},
@@ -892,6 +901,139 @@ var ra4Table = []DataPoint{
 
 var ra4Curve = CalculateCurve(ra4Table)
 
+//nolint:dupl // tabulated data: GS and GI have the same number of points
+var gITable = []DataPoint{
+	{A: 0.00, B: 0.2282},
+	{A: 0.05, B: 0.2282},
+	{A: 0.10, B: 0.2282},
+	{A: 0.15, B: 0.2282},
+	{A: 0.20, B: 0.2282},
+	{A: 0.25, B: 0.2282},
+	{A: 0.30, B: 0.2282},
+	{A: 0.35, B: 0.2282},
+	{A: 0.40, B: 0.2282},
+	{A: 0.45, B: 0.2282},
+	{A: 0.50, B: 0.2282},
+	{A: 0.55, B: 0.2282},
+	{A: 0.60, B: 0.2282},
+	{A: 0.65, B: 0.2282},
+	{A: 0.70, B: 0.2282},
+	{A: 0.725, B: 0.2353},
+	{A: 0.75, B: 0.2434},
+	{A: 0.775, B: 0.2515},
+	{A: 0.80, B: 0.2596},
+	{A: 0.825, B: 0.2677},
+	{A: 0.85, B: 0.2759},
+	{A: 0.875, B: 0.2913},
+	{A: 0.90, B: 0.3170},
+	{A: 0.925, B: 0.3442},
+	{A: 0.95, B: 0.3728},
+	{A: 1.0, B: 0.4349},
+	{A: 1.05, B: 0.5034},
+	{A: 1.075, B: 0.5402},
+	{A: 1.10, B: 0.5756},
+	{A: 1.125, B: 0.5887},
+	{A: 1.15, B: 0.6018},
+	{A: 1.175, B: 0.6149},
+	{A: 1.20, B: 0.6279},
+	{A: 1.225, B: 0.6418},
+	{A: 1.25, B: 0.6423},
+	{A: 1.30, B: 0.6423},
+	{A: 1.35, B: 0.6423},
+	{A: 1.40, B: 0.6423},
+	{A: 1.45, B: 0.6423},
+	{A: 1.50, B: 0.6423},
+	{A: 1.55, B: 0.6423},
+	{A: 1.60, B: 0.6423},
+	{A: 1.625, B: 0.6407},
+	{A: 1.65, B: 0.6378},
+	{A: 1.70, B: 0.6321},
+	{A: 1.75, B: 0.6266},
+	{A: 1.80, B: 0.6213},
+	{A: 1.85, B: 0.6163},
+	{A: 1.90, B: 0.6113},
+	{A: 1.95, B: 0.6066},
+	{A: 2.00, B: 0.6020},
+	{A: 2.05, B: 0.5976},
+	{A: 2.10, B: 0.5933},
+	{A: 2.15, B: 0.5891},
+	{A: 2.20, B: 0.5850},
+	{A: 2.25, B: 0.5811},
+	{A: 2.30, B: 0.5773},
+	{A: 2.35, B: 0.5733},
+	{A: 2.40, B: 0.5679},
+	{A: 2.45, B: 0.5626},
+	{A: 2.50, B: 0.5576},
+	{A: 2.60, B: 0.5478},
+	{A: 2.70, B: 0.5386},
+	{A: 2.80, B: 0.5298},
+	{A: 2.90, B: 0.5215},
+	{A: 3.00, B: 0.5136},
+	{A: 3.10, B: 0.5061},
+	{A: 3.20, B: 0.4989},
+	{A: 3.30, B: 0.4921},
+	{A: 3.40, B: 0.4855},
+	{A: 3.50, B: 0.4792},
+	{A: 3.60, B: 0.4732},
+	{A: 3.70, B: 0.4674},
+	{A: 3.80, B: 0.4618},
+	{A: 3.90, B: 0.4564},
+	{A: 4.00, B: 0.4513},
+	{A: 4.20, B: 0.4415},
+	{A: 4.40, B: 0.4323},
+	{A: 4.60, B: 0.4238},
+	{A: 4.80, B: 0.4157},
+	{A: 5.00, B: 0.4082},
+}
+
+var gICurve = CalculateCurve(gITable)
+
+// standardDragCurve returns the data points and the curve of a standard drag table
+func standardDragCurve(dragTable byte) ([]DataPoint, []CurvePoint, error) {
+	switch dragTable {
+	case DragTableG1:
+		return g1Table, g1Curve, nil
+	case DragTableG2:
+		return g2Table, g2Curve, nil
+	case DragTableG5:
+		return g5Table, g5Curve, nil
+	case DragTableG6:
+		return g6Table, g6Curve, nil
+	case DragTableG7:
+		return g7Table, g7Curve, nil
+	case DragTableG8:
+		return g8Table, g8Curve, nil
+	case DragTableGS:
+		return gSTable, gSCurve, nil
+	case DragTableRA4:
+		return ra4Table, ra4Curve, nil
+	case DragTableGI:
+		return gITable, gICurve, nil
+	default:
+		return nil, nil, fmt.Errorf("standardDragCurve: unknown or unsupported drag table %d", dragTable)
+	}
+}
+
+// calculateByCurveNearest calculates a drag value by the polynomial of the node nearest to the Mach
+// number, as the .NET DragTable.Find(mach).CalculateDrag(mach) does (used by the tools that evaluate a
+// curve at a single Mach number; the trajectory integration uses CalculateByCurve).
+func calculateByCurveNearest(data []DataPoint, curve []CurvePoint, mach float64) float64 {
+	var mlo, mhi = 0, len(curve) - 1
+	for (mhi - mlo) > 1 {
+		var mid = (mhi + mlo) / 2
+		if data[mid].A < mach {
+			mlo = mid
+		} else {
+			mhi = mid
+		}
+	}
+	var m = mhi
+	if (data[mhi].A - mach) > (mach - data[mlo].A) {
+		m = mlo
+	}
+	return curve[m].C + mach*(curve[m].B+curve[m].A*mach)
+}
+
 // CalculateCurve calculates a curve for CalculateByCurve function using pretabulated or radar data
 func CalculateCurve(dataPoints []DataPoint) []CurvePoint {
 	var curve []CurvePoint
@@ -921,26 +1063,31 @@ func CalculateCurve(dataPoints []DataPoint) []CurvePoint {
 }
 
 // CalculateByCurve calculates a drag value using pretabulted or data data and curve created by CalculateCurve
+//
+// The value is calculated by the polynomial of the node at or below the Mach number (the last node
+// whose Mach is not greater than the one specified), clamped to the first and the last node, which is
+// the node the .NET engine walks its drag-table node to on every integration step.
 func CalculateByCurve(data []DataPoint, curve []CurvePoint, mach float64) float64 {
-	var numPoints, m, mlo, mhi, mid int
+	var m int
+	var numPoints = len(curve)
 
-	numPoints = len(curve)
-	mlo = 0
-	mhi = numPoints - 1
-
-	for (mhi - mlo) > 1 {
-		mid = int(math.Floor(float64(mhi+mlo) / 2.0))
-		if data[mid].A < mach {
-			mlo = mid
-		} else {
-			mhi = mid
+	switch {
+	case mach >= data[numPoints-1].A:
+		m = numPoints - 1
+	case mach < data[0].A:
+		m = 0
+	default:
+		// invariant: data[mlo].A <= mach < data[mhi].A
+		var mlo, mhi = 0, numPoints - 1
+		for (mhi - mlo) > 1 {
+			var mid = (mhi + mlo) / 2
+			if data[mid].A <= mach {
+				mlo = mid
+			} else {
+				mhi = mid
+			}
 		}
-	}
-
-	if (data[mhi].A - mach) > (mach - data[mlo].A) {
 		m = mlo
-	} else {
-		m = mhi
 	}
 
 	return curve[m].C + mach*(curve[m].B+curve[m].A*mach)

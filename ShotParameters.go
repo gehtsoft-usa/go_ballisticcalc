@@ -12,6 +12,10 @@ type ShotParameters struct {
 	azimuth         unit.Angular
 	latitude        unit.Angular
 	hasLatitude     bool
+
+	zeroWindageAdjustment unit.Angular
+	shotDropAdjustment    unit.Angular
+	shotWindageAdjustment unit.Angular
 }
 
 // CreateShotParameters creates parameters of the shot
@@ -28,8 +32,53 @@ func CreateShotParameters(sightAngle unit.Angular, maxDistance unit.Distance, st
 }
 
 // SightAngle returns the angle of the sight
+//
+// It is the vertical barrel elevation established by zeroing, the same value as ZeroDropAdjustment.
 func (v ShotParameters) SightAngle() unit.Angular {
 	return v.sightAngle
+}
+
+// ZeroDropAdjustment returns the vertical barrel elevation established by zeroing (the sight angle).
+// Positive points the barrel up.
+func (v ShotParameters) ZeroDropAdjustment() unit.Angular {
+	return v.sightAngle
+}
+
+// ZeroWindageAdjustment returns the horizontal barrel angle established by zeroing.
+//
+// Positive tilts the barrel left, shifting impact toward positive (left) windage, so a positive value
+// cancels a negative (right) drift.
+func (v ShotParameters) ZeroWindageAdjustment() unit.Angular {
+	return v.zeroWindageAdjustment
+}
+
+// ShotDropAdjustment returns the additional vertical adjustment dialed on the sight for this shot
+// (elevation clicks). It is added to ZeroDropAdjustment; positive raises the impact.
+func (v ShotParameters) ShotDropAdjustment() unit.Angular {
+	return v.shotDropAdjustment
+}
+
+// ShotWindageAdjustment returns the additional horizontal adjustment dialed on the sight for this shot
+// (windage clicks). It is added to ZeroWindageAdjustment; positive shifts the impact toward positive
+// (left) windage.
+func (v ShotParameters) ShotWindageAdjustment() unit.Angular {
+	return v.shotWindageAdjustment
+}
+
+// Apply returns a copy of the shot parameters with the zeroing adjustments (vertical and horizontal)
+// calculated by TrajectoryCalculator.CalculateZeroParameters.
+func (v ShotParameters) Apply(zero ZeroCalculatedParameters) ShotParameters {
+	v.sightAngle = zero.ZeroDropAdjustment()
+	v.zeroWindageAdjustment = zero.ZeroWindageAdjustment()
+	return v
+}
+
+// WithShotAdjustments returns a copy of the shot parameters with the per-shot sight adjustments
+// (elevation and windage clicks) set. They are added on top of the zeroing adjustments.
+func (v ShotParameters) WithShotAdjustments(drop unit.Angular, windage unit.Angular) ShotParameters {
+	v.shotDropAdjustment = drop
+	v.shotWindageAdjustment = windage
+	return v
 }
 
 // ShotAngle returns the angle of the short
