@@ -17,10 +17,10 @@ import (
 // Column mapping (per the .NET test): drop = BE "Path" (our Drop), windage = -(BE "Drift"), left +/right -.
 
 type coriolisRefRow struct {
-	yards    float64
-	dropIn   float64
-	windIn   float64
-	velFps   float64
+	yards  float64
+	dropIn float64
+	windIn float64
+	velFps float64
 }
 
 type coriolisRef struct {

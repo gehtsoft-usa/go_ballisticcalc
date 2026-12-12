@@ -2,22 +2,22 @@ package unit
 
 import "fmt"
 
-//WeightGrain is the value indicating that weight value is expressed in grains
+// WeightGrain is the value indicating that weight value is expressed in grains
 const WeightGrain byte = 70
 
-//WeightOunce is the value indicating that weight value is expressed in ounces
+// WeightOunce is the value indicating that weight value is expressed in ounces
 const WeightOunce byte = 71
 
-//WeightGram is the value indicating that weight value is expressed in grams
+// WeightGram is the value indicating that weight value is expressed in grams
 const WeightGram byte = 72
 
-//WeightPound is the value indicating that weight value is expressed in pounds
+// WeightPound is the value indicating that weight value is expressed in pounds
 const WeightPound byte = 73
 
-//WeightKilogram is the value indicating that weight value is expressed in kilograms
+// WeightKilogram is the value indicating that weight value is expressed in kilograms
 const WeightKilogram byte = 74
 
-//WeightNewton is the value indicating that weight value is expressed in newtons of power
+// WeightNewton is the value indicating that weight value is expressed in newtons of power
 const WeightNewton byte = 75
 
 func weightToDefault(value float64, units byte) (float64, error) {
@@ -58,16 +58,16 @@ func weightFromDefault(value float64, units byte) (float64, error) {
 	}
 }
 
-//Weight structure keeps data about weight
+// Weight structure keeps data about weight
 type Weight struct {
 	value        float64
 	defaultUnits byte
 }
 
-//CreateWeight creates a weight value.
+// CreateWeight creates a weight value.
 //
-//units are measurement unit and may be any value from
-//unit.Weight_* constants.
+// units are measurement unit and may be any value from
+// unit.Weight_* constants.
 func CreateWeight(value float64, units byte) (Weight, error) {
 	v, err := weightToDefault(value, units)
 	if err != nil {
@@ -76,7 +76,7 @@ func CreateWeight(value float64, units byte) (Weight, error) {
 	return Weight{value: v, defaultUnits: units}, nil
 }
 
-//MustCreateWeight creates the weight value but panics instead of return error
+// MustCreateWeight creates the weight value but panics instead of return error
 func MustCreateWeight(value float64, units byte) Weight {
 	v, err := CreateWeight(value, units)
 	if err != nil {
@@ -85,27 +85,27 @@ func MustCreateWeight(value float64, units byte) Weight {
 	return v
 }
 
-//Value returns the value of the weight in the specified units.
+// Value returns the value of the weight in the specified units.
 //
-//units are measurement unit and may be any value from
-//unit.Weight_* constants.
+// units are measurement unit and may be any value from
+// unit.Weight_* constants.
 //
-//The method returns a error in case the unit is
-//not supported.
+// The method returns a error in case the unit is
+// not supported.
 func (v Weight) Value(units byte) (float64, error) {
 	return weightFromDefault(v.value, units)
 }
 
-//Convert returns the value into the specified units.
+// Convert returns the value into the specified units.
 //
-//units are measurement unit and may be any value from
-//unit.Weight_* constants.
+// units are measurement unit and may be any value from
+// unit.Weight_* constants.
 func (v Weight) Convert(units byte) Weight {
 	return Weight{value: v.value, defaultUnits: units}
 }
 
-//In converts the value in the specified units.
-//Returns 0 if unit conversion is not possible.
+// In converts the value in the specified units.
+// Returns 0 if unit conversion is not possible.
 func (v Weight) In(units byte) float64 {
 	x, e := weightFromDefault(v.value, units)
 	if e != nil {
@@ -148,7 +148,7 @@ func (v Weight) String() string {
 	return fmt.Sprintf(format, x, unitName)
 }
 
-//Units return the units in which the value is measured
+// Units return the units in which the value is measured
 func (v Weight) Units() byte {
 	return v.defaultUnits
 }

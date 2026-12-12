@@ -5,49 +5,47 @@ import (
 	"math"
 )
 
-//DragTableG1 is identifier for G1 ballistic table
+// DragTableG1 is identifier for G1 ballistic table
 const DragTableG1 byte = 1
 
-//DragTableG2 is identifier for G2 ballistic table
+// DragTableG2 is identifier for G2 ballistic table
 const DragTableG2 byte = 2
 
-//DragTableG5 is identifier for G5 ballistic table
+// DragTableG5 is identifier for G5 ballistic table
 const DragTableG5 byte = 3
 
-//DragTableG6 is identifier for G6 ballistic table
+// DragTableG6 is identifier for G6 ballistic table
 const DragTableG6 byte = 4
 
-//DragTableG7 is identifier for G7 ballistic table
+// DragTableG7 is identifier for G7 ballistic table
 const DragTableG7 byte = 5
 
-//DragTableG8 is identifier for G8 ballistic table
+// DragTableG8 is identifier for G8 ballistic table
 const DragTableG8 byte = 6
 
-//DragTableGS is identifier for GL ballistic table
+// DragTableGS is identifier for GL ballistic table
 const DragTableGS byte = 7
 
-//DragTableGC for a custom drag table
+// DragTableGC for a custom drag table
 const DragTableGC byte = 8
 
-//DragTableRA4 is identifier for RA4 ballistic table
+// DragTableRA4 is identifier for RA4 ballistic table
 const DragTableRA4 byte = 9
 
 type dragFunction func(float64) float64
 
+// BallisticCoefficient keeps data about ballistic coefficient
+// of a projectile
 //
-//BallisticCoefficient keeps data about ballistic coefficient
-//of a projectile
+// The ballistic coefficient (BC) of a body is a measure of its
+// ability to overcome air resistance in flight.
 //
-//The ballistic coefficient (BC) of a body is a measure of its
-//ability to overcome air resistance in flight.
+// The small arm ballistics, BC is expressed vs
+// a standard projectile. Different ballistic tables
+// uses different standard projectiles, for example G1 uses
+// flat based 2 caliber length with a 2 caliber ogive
 //
-//The small arm ballistics, BC is expressed vs
-//a standard projectile. Different ballistic tables
-//uses different standard projectiles, for example G1 uses
-//flat based 2 caliber length with a 2 caliber ogive
-//
-//G1 and G7 are the most used for small arms ballistics
-//
+// G1 and G7 are the most used for small arms ballistics
 type BallisticCoefficient struct {
 	// value is the ballistic coefficient
 	value float64
@@ -59,14 +57,10 @@ type BallisticCoefficient struct {
 	drag dragFunction
 }
 
-//
-//BC is the type of the ballisic coefficient value: Ballicitic Coefficient
-//
+// BC is the type of the ballisic coefficient value: Ballicitic Coefficient
 const BC = 1
 
-//
-//FF is the type of the ballisic coefficient value: Form Factor
-//
+// FF is the type of the ballisic coefficient value: Form Factor
 const FF = 2
 
 func dragFunctionFactory(dragTable byte) dragFunction {
@@ -108,8 +102,8 @@ func dragFunctionFactory(dragTable byte) dragFunction {
 	}
 }
 
-//standardDragTable returns the raw (Mach, drag coefficient) data points of a standard drag table.
-//It rejects the GC custom-table id, which has no built-in data.
+// standardDragTable returns the raw (Mach, drag coefficient) data points of a standard drag table.
+// It rejects the GC custom-table id, which has no built-in data.
 func standardDragTable(dragTable byte) ([]DataPoint, error) {
 	switch dragTable {
 	case DragTableG1:
@@ -133,8 +127,8 @@ func standardDragTable(dragTable byte) ([]DataPoint, error) {
 	}
 }
 
-//CreateBallisticCoefficient creates ballistic coefficient object using the
-//the custom drag function
+// CreateBallisticCoefficient creates ballistic coefficient object using the
+// the custom drag function
 func CreateBallisticCoefficientForCustomDragFunction(value float64, valueType byte, dragTable dragFunction) (BallisticCoefficient, error) {
 	if value <= 0 {
 		return BallisticCoefficient{}, fmt.Errorf("BallisticCoefficient: Drag coefficient must be greater than zero")
@@ -150,8 +144,8 @@ func CreateBallisticCoefficientForCustomDragFunction(value float64, valueType by
 	}, nil
 }
 
-//CreateBallisticCoefficient creates ballistic coefficient object using the
-//ballistic coefficient value and ballistic table.
+// CreateBallisticCoefficient creates ballistic coefficient object using the
+// ballistic coefficient value and ballistic table.
 func CreateBallisticCoefficient(value float64, dragTable byte) (BallisticCoefficient, error) {
 	if dragTable == DragTableGC {
 		return BallisticCoefficient{}, fmt.Errorf("BallisticCoefficient: the GC custom drag table requires data points; use BuildDrgDragTable/CreateDrgDragTable or CreateBallisticCoefficientForCustomDragFunction")
@@ -170,41 +164,41 @@ func CreateBallisticCoefficient(value float64, dragTable byte) (BallisticCoeffic
 	}, nil
 }
 
-//Value returns the ballistic coefficient value
+// Value returns the ballistic coefficient value
 func (v BallisticCoefficient) Value() float64 {
 	return v.value
 }
 
-//ValueType returns the ballistic coefficient value type (BC or FF)
+// ValueType returns the ballistic coefficient value type (BC or FF)
 func (v BallisticCoefficient) ValueType() byte {
 	return v.valueType
 }
 
-//Table return the name of the ballistic table
+// Table return the name of the ballistic table
 func (v BallisticCoefficient) Table() byte {
 	return v.table
 }
 
-//PIR = (PI/8)*(RHO0/144)
+// PIR = (PI/8)*(RHO0/144)
 const PIR = 2.08551e-04
 
-//Drag calculates the aerodynamic drag (deceleration factor) calculated for the speed
-//expressed in mach (speed of sound)
+// Drag calculates the aerodynamic drag (deceleration factor) calculated for the speed
+// expressed in mach (speed of sound)
 func (v BallisticCoefficient) Drag(mach float64) float64 {
 	return v.drag(mach) * PIR
 }
 
-//DataPoint is one value of the ballistic table used in
-//table-based calculations below
+// DataPoint is one value of the ballistic table used in
+// table-based calculations below
 //
-//The calculation is based on original JavaScript code
-//by Alexandre Trofimov
+// The calculation is based on original JavaScript code
+// by Alexandre Trofimov
 type DataPoint struct {
 	A, B float64
 }
 
-//CurvePoint is an approximation of drag to speed function curve made on the
-//base of the ballistic
+// CurvePoint is an approximation of drag to speed function curve made on the
+// base of the ballistic
 type CurvePoint struct {
 	A, B, C float64
 }
@@ -898,7 +892,7 @@ var ra4Table = []DataPoint{
 
 var ra4Curve = CalculateCurve(ra4Table)
 
-//CalculateCurve calculates a curve for CalculateByCurve function using pretabulated or radar data
+// CalculateCurve calculates a curve for CalculateByCurve function using pretabulated or radar data
 func CalculateCurve(dataPoints []DataPoint) []CurvePoint {
 	var curve []CurvePoint
 	var numPoints = len(dataPoints)
@@ -926,7 +920,7 @@ func CalculateCurve(dataPoints []DataPoint) []CurvePoint {
 	return curve
 }
 
-//CalculateByCurve calculates a drag value using pretabulted or data data and curve created by CalculateCurve
+// CalculateByCurve calculates a drag value using pretabulted or data data and curve created by CalculateCurve
 func CalculateByCurve(data []DataPoint, curve []CurvePoint, mach float64) float64 {
 	var numPoints, m, mlo, mhi, mid int
 

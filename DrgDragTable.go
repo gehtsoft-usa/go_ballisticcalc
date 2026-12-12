@@ -12,8 +12,8 @@ import (
 	"github.com/gehtsoft-usa/go_ballisticcalc/bmath/unit"
 )
 
-//BcAtMach is a single knot (a Mach number and the effective ballistic coefficient at it) of a
-//multi-BC profile. It is consumed by BuildDrgDragTable to synthesize a custom (GC) drag curve.
+// BcAtMach is a single knot (a Mach number and the effective ballistic coefficient at it) of a
+// multi-BC profile. It is consumed by BuildDrgDragTable to synthesize a custom (GC) drag curve.
 type BcAtMach struct {
 	// mach is the Mach number at which the ballistic coefficient is specified
 	mach float64
@@ -21,28 +21,28 @@ type BcAtMach struct {
 	bc float64
 }
 
-//CreateBcAtMach creates a knot of a multi-BC profile.
+// CreateBcAtMach creates a knot of a multi-BC profile.
 //
-//mach - the Mach number (must be non-negative).
+// mach - the Mach number (must be non-negative).
 //
-//bc - the effective ballistic coefficient at that Mach (must be positive).
+// bc - the effective ballistic coefficient at that Mach (must be positive).
 func CreateBcAtMach(mach float64, bc float64) BcAtMach {
 	return BcAtMach{mach: mach, bc: bc}
 }
 
-//Mach returns the Mach number of the knot
+// Mach returns the Mach number of the knot
 func (v BcAtMach) Mach() float64 {
 	return v.mach
 }
 
-//Bc returns the effective ballistic coefficient of the knot
+// Bc returns the effective ballistic coefficient of the knot
 func (v BcAtMach) Bc() float64 {
 	return v.bc
 }
 
-//DrgDragTable holds a custom (GC) drag table: a set of (Mach, drag coefficient) data points plus
-//optional projectile metadata. It can be synthesized from a multi-BC profile (BuildDrgDragTable) or
-//loaded from a .drg file (OpenDrgDragTable / ReadDrgDragTable), and turned into a BallisticCoefficient.
+// DrgDragTable holds a custom (GC) drag table: a set of (Mach, drag coefficient) data points plus
+// optional projectile metadata. It can be synthesized from a multi-BC profile (BuildDrgDragTable) or
+// loaded from a .drg file (OpenDrgDragTable / ReadDrgDragTable), and turned into a BallisticCoefficient.
 type DrgDragTable struct {
 	dataPoints  []DataPoint
 	curve       []CurvePoint
@@ -52,8 +52,8 @@ type DrgDragTable struct {
 	hasMetadata bool
 }
 
-//CreateDrgDragTable builds a custom drag table from a set of (Mach, drag coefficient) data points.
-//The points are copied and sorted ascending by Mach. At least two points are required.
+// CreateDrgDragTable builds a custom drag table from a set of (Mach, drag coefficient) data points.
+// The points are copied and sorted ascending by Mach. At least two points are required.
 func CreateDrgDragTable(dataPoints []DataPoint) (DrgDragTable, error) {
 	if len(dataPoints) < 2 {
 		return DrgDragTable{}, fmt.Errorf("DrgDragTable: at least two data points are required")
@@ -67,17 +67,17 @@ func CreateDrgDragTable(dataPoints []DataPoint) (DrgDragTable, error) {
 	}, nil
 }
 
-//BuildDrgDragTable synthesizes a custom (GC) drag table from a standard base table and a multi-BC
-//profile that varies with Mach: Cd_custom(M) = Cd_base(M) / BC(M), evaluated on the base table's own
-//Mach grid. BC(M) is interpolated piecewise-linearly between the Mach-sorted knots, with flat
-//extrapolation outside the knot range.
+// BuildDrgDragTable synthesizes a custom (GC) drag table from a standard base table and a multi-BC
+// profile that varies with Mach: Cd_custom(M) = Cd_base(M) / BC(M), evaluated on the base table's own
+// Mach grid. BC(M) is interpolated piecewise-linearly between the Mach-sorted knots, with flat
+// extrapolation outside the knot range.
 //
-//baseTable - a standard drag table id (G1, G7, ...); it must not be GC.
+// baseTable - a standard drag table id (G1, G7, ...); it must not be GC.
 //
-//bcCurve - the multi-BC profile, at least one knot, in any order (sorted internally). Every Bc must be positive.
+// bcCurve - the multi-BC profile, at least one knot, in any order (sorted internally). Every Bc must be positive.
 //
-//Run the resulting table through BallisticCoefficient(1.0, BC) so the engine's per-step (1/BC)
-//factor is 1.0 and Cd_custom is applied exactly.
+// Run the resulting table through BallisticCoefficient(1.0, BC) so the engine's per-step (1/BC)
+// factor is 1.0 and Cd_custom is applied exactly.
 func BuildDrgDragTable(baseTable byte, bcCurve []BcAtMach) (DrgDragTable, error) {
 	if baseTable == DragTableGC {
 		return DrgDragTable{}, fmt.Errorf("DrgDragTable: the base table must be a standard drag curve, not GC")
@@ -109,8 +109,8 @@ func BuildDrgDragTable(baseTable byte, bcCurve []BcAtMach) (DrgDragTable, error)
 	return CreateDrgDragTable(points)
 }
 
-//interpolateBc evaluates BC(M) for a Mach-sorted set of knots: piecewise-linear between knots with
-//flat extrapolation beyond the end knots.
+// interpolateBc evaluates BC(M) for a Mach-sorted set of knots: piecewise-linear between knots with
+// flat extrapolation beyond the end knots.
 func interpolateBc(knots []BcAtMach, mach float64) float64 {
 	if mach <= knots[0].mach {
 		return knots[0].bc
@@ -130,10 +130,10 @@ func interpolateBc(knots []BcAtMach, mach float64) float64 {
 	return knots[last].bc
 }
 
-//BallisticCoefficient creates a ballistic coefficient that uses this custom (GC) drag table.
+// BallisticCoefficient creates a ballistic coefficient that uses this custom (GC) drag table.
 //
-//Typically called with value 1.0 and value type BC when the table was built from a multi-BC profile,
-//so the engine's per-step (1/BC) factor is 1.0 and the table's drag coefficients apply exactly.
+// Typically called with value 1.0 and value type BC when the table was built from a multi-BC profile,
+// so the engine's per-step (1/BC) factor is 1.0 and the table's drag coefficients apply exactly.
 func (t DrgDragTable) BallisticCoefficient(value float64, valueType byte) (BallisticCoefficient, error) {
 	if value <= 0 {
 		return BallisticCoefficient{}, fmt.Errorf("BallisticCoefficient: Drag coefficient must be greater than zero")
@@ -154,33 +154,33 @@ func (t DrgDragTable) BallisticCoefficient(value float64, valueType byte) (Balli
 	}, nil
 }
 
-//DataPoints returns the (Mach, drag coefficient) data points of the table (sorted ascending by Mach)
+// DataPoints returns the (Mach, drag coefficient) data points of the table (sorted ascending by Mach)
 func (t DrgDragTable) DataPoints() []DataPoint {
 	return t.dataPoints
 }
 
-//HasMetadata returns true if the table carries projectile metadata (name/weight/diameter), e.g. when
-//loaded from a .drg file with a valid header.
+// HasMetadata returns true if the table carries projectile metadata (name/weight/diameter), e.g. when
+// loaded from a .drg file with a valid header.
 func (t DrgDragTable) HasMetadata() bool {
 	return t.hasMetadata
 }
 
-//Name returns the projectile/table name from the metadata (empty when HasMetadata is false)
+// Name returns the projectile/table name from the metadata (empty when HasMetadata is false)
 func (t DrgDragTable) Name() string {
 	return t.name
 }
 
-//Weight returns the projectile weight from the metadata (zero when HasMetadata is false)
+// Weight returns the projectile weight from the metadata (zero when HasMetadata is false)
 func (t DrgDragTable) Weight() unit.Weight {
 	return t.weight
 }
 
-//Diameter returns the projectile diameter from the metadata (zero when HasMetadata is false)
+// Diameter returns the projectile diameter from the metadata (zero when HasMetadata is false)
 func (t DrgDragTable) Diameter() unit.Distance {
 	return t.diameter
 }
 
-//OpenDrgDragTable loads a custom drag table from a .drg file (CFM/BRL format).
+// OpenDrgDragTable loads a custom drag table from a .drg file (CFM/BRL format).
 func OpenDrgDragTable(fileName string) (DrgDragTable, error) {
 	f, err := os.Open(fileName)
 	if err != nil {
@@ -190,11 +190,11 @@ func OpenDrgDragTable(fileName string) (DrgDragTable, error) {
 	return ReadDrgDragTable(f)
 }
 
-//ReadDrgDragTable loads a custom drag table from a reader over the .drg (CFM/BRL) format.
+// ReadDrgDragTable loads a custom drag table from a reader over the .drg (CFM/BRL) format.
 //
-//The header line is comma-separated with the first field CFM or BRL, followed by name, weight (kg)
-//and diameter (m). Each subsequent line holds two whitespace-separated numbers: the drag coefficient
-//first and the Mach number second; lines that do not hold exactly two numbers are skipped.
+// The header line is comma-separated with the first field CFM or BRL, followed by name, weight (kg)
+// and diameter (m). Each subsequent line holds two whitespace-separated numbers: the drag coefficient
+// first and the Mach number second; lines that do not hold exactly two numbers are skipped.
 func ReadDrgDragTable(reader io.Reader) (DrgDragTable, error) {
 	scanner := bufio.NewScanner(reader)
 

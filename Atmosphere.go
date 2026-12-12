@@ -38,7 +38,7 @@ const cGravitySI float64 = 9.80665            // gravitational acceleration, m/s
 const cAirMolarMass float64 = 0.0289644       // molar mass of dry air, kg/mol
 const cFootMeter float64 = 0.3048             // feet-to-meters
 
-//Atmosphere describes the atmosphere conditions
+// Atmosphere describes the atmosphere conditions
 type Atmosphere struct {
 	altitude    unit.Distance
 	pressure    unit.Pressure
@@ -49,7 +49,7 @@ type Atmosphere struct {
 	mach1       float64
 }
 
-//CreateDefaultAtmosphere creates a default atmosphere used in ballistic calculations
+// CreateDefaultAtmosphere creates a default atmosphere used in ballistic calculations
 func CreateDefaultAtmosphere() Atmosphere {
 	a := Atmosphere{altitude: unit.MustCreateDistance(0, unit.DistanceFoot),
 		pressure:    unit.MustCreatePressure(cStandardPressure, unit.PressureInHg),
@@ -59,7 +59,7 @@ func CreateDefaultAtmosphere() Atmosphere {
 	return a
 }
 
-//CreateAtmosphere creates the atmosphere with the specified parameter
+// CreateAtmosphere creates the atmosphere with the specified parameter
 func CreateAtmosphere(altitude unit.Distance, pressure unit.Pressure, temperature unit.Temperature, humidity float64) (Atmosphere, error) {
 	if humidity < 0 || humidity > 100 {
 		return CreateDefaultAtmosphere(), fmt.Errorf("Atmosphere : humidity must be in 0..1 or 0..100 range")
@@ -78,7 +78,7 @@ func CreateAtmosphere(altitude unit.Distance, pressure unit.Pressure, temperatur
 	return a, nil
 }
 
-//CreateICAOAtmosphere creates default ICAO atmosphere for the specified altitude
+// CreateICAOAtmosphere creates default ICAO atmosphere for the specified altitude
 func CreateICAOAtmosphere(altitude unit.Distance) Atmosphere {
 	temperature := unit.MustCreateTemperature(
 		cIcaoStandardTemperatureR+
@@ -102,29 +102,29 @@ func CreateICAOAtmosphere(altitude unit.Distance) Atmosphere {
 	return a
 }
 
-//Altitude returns the ground level altitude over the sea level
+// Altitude returns the ground level altitude over the sea level
 func (a Atmosphere) Altitude() unit.Distance {
 	return a.altitude
 }
 
-//Temperature returns the temperature at the ground level
+// Temperature returns the temperature at the ground level
 func (a Atmosphere) Temperature() unit.Temperature {
 	return a.temperature
 }
 
-//Pressure returns the pressure at the ground level
+// Pressure returns the pressure at the ground level
 func (a Atmosphere) Pressure() unit.Pressure {
 	return a.pressure
 }
 
-//Humidity returns the relative humidity set in 0 to 1 coefficient
+// Humidity returns the relative humidity set in 0 to 1 coefficient
 //
-//multiply this value by 100 to get percents
+// multiply this value by 100 to get percents
 func (a Atmosphere) Humidity() float64 {
 	return a.humidity
 }
 
-//HumidityInPercents returns relative humidity in percents (0..100)
+// HumidityInPercents returns relative humidity in percents (0..100)
 func (a Atmosphere) HumidityInPercents() float64 {
 	return a.humidity * 100
 }
@@ -138,7 +138,7 @@ func (a Atmosphere) getDensityFactor() float64 {
 	return a.density / cStandardDensityKgM3
 }
 
-//Mach returns the speed of sound at the atmosphere with such parameters
+// Mach returns the speed of sound at the atmosphere with such parameters
 func (a Atmosphere) Mach() unit.Velocity {
 	return a.mach
 }
