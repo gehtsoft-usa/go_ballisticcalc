@@ -2,19 +2,19 @@ package unit
 
 import "fmt"
 
-//PressureMmHg is the value indicating that pressure value is expressed in millimeters of Mercury
+// PressureMmHg is the value indicating that pressure value is expressed in millimeters of Mercury
 const PressureMmHg byte = 40
 
-//PressureInHg is the value indicating that pressure value is expressed in inches of Mercury
+// PressureInHg is the value indicating that pressure value is expressed in inches of Mercury
 const PressureInHg byte = 41
 
-//PressureBar is the value indicating that pressure value is expressed in bars
+// PressureBar is the value indicating that pressure value is expressed in bars
 const PressureBar byte = 42
 
-//PressureHP is the value indicating that pressure value is expressed in hectopascals
+// PressureHP is the value indicating that pressure value is expressed in hectopascals
 const PressureHP byte = 43
 
-//PressurePSI is the value indicating that pressure value is expressed in pounds per square inch
+// PressurePSI is the value indicating that pressure value is expressed in pounds per square inch
 const PressurePSI byte = 44
 
 func pressureToDefault(value float64, units byte) (float64, error) {
@@ -51,16 +51,16 @@ func pressureFromDefault(value float64, units byte) (float64, error) {
 	}
 }
 
-//Pressure structure keeps information about atmospheric pressure
+// Pressure structure keeps information about atmospheric pressure
 type Pressure struct {
 	value        float64
 	defaultUnits byte
 }
 
-//CreatePressure creates a pressure value.
+// CreatePressure creates a pressure value.
 //
-//units are measurement unit and may be any value from
-//unit.Pressure_* constants.
+// units are measurement unit and may be any value from
+// unit.Pressure_* constants.
 func CreatePressure(value float64, units byte) (Pressure, error) {
 	v, err := pressureToDefault(value, units)
 	if err != nil {
@@ -69,7 +69,7 @@ func CreatePressure(value float64, units byte) (Pressure, error) {
 	return Pressure{value: v, defaultUnits: units}, nil
 }
 
-//MustCreatePressure creates the pressure value but panics instead of returned a error
+// MustCreatePressure creates the pressure value but panics instead of returned a error
 func MustCreatePressure(value float64, units byte) Pressure {
 	v, err := CreatePressure(value, units)
 	if err != nil {
@@ -78,27 +78,27 @@ func MustCreatePressure(value float64, units byte) Pressure {
 	return v
 }
 
-//Value returns the value of the pressure in the specified units.
+// Value returns the value of the pressure in the specified units.
 //
-//units are measurement unit and may be any value from
-//unit.Pressure_* constants.
+// units are measurement unit and may be any value from
+// unit.Pressure_* constants.
 //
-//The method returns a error in case the unit is
-//not supported.
+// The method returns a error in case the unit is
+// not supported.
 func (v Pressure) Value(units byte) (float64, error) {
 	return pressureFromDefault(v.value, units)
 }
 
-//Convert converts the value into the specified units.
+// Convert converts the value into the specified units.
 //
-//units are measurement unit and may be any value from
-//unit.Pressure_* constants.
+// units are measurement unit and may be any value from
+// unit.Pressure_* constants.
 func (v Pressure) Convert(units byte) Pressure {
 	return Pressure{value: v.value, defaultUnits: units}
 }
 
-//In converts the value in the specified units.
-//Returns 0 if unit conversion is not possible.
+// In converts the value in the specified units.
+// Returns 0 if unit conversion is not possible.
 func (v Pressure) In(units byte) float64 {
 	x, e := pressureFromDefault(v.value, units)
 	if e != nil {
@@ -138,7 +138,7 @@ func (v Pressure) String() string {
 	return fmt.Sprintf(format, x, unitName)
 }
 
-//Units return the units in which the value is measured
+// Units return the units in which the value is measured
 func (v Pressure) Units() byte {
 	return v.defaultUnits
 }
